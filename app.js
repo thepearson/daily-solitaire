@@ -16,6 +16,7 @@
   let timerStarted = false;
   let selectedSource = null;
   let dragSource = null;
+  let suppressNextClick = false;
   let autoCompleteTimer = null;
 
   const els = {
@@ -273,30 +274,126 @@
       .forEach((el) => el.classList.remove('is-dragging'));
   }
 
-  function attachDragHandlers(cardEl, source) {
-    cardEl.addEventListener('dragstart', (e) => {
-      if (state.won) {
-        e.preventDefault();
-        return;
+  function findDropTarget(clientX, clientY) {
+    const elsAtPoint = document.elementsFromPoint(clientX, clientY);
+    for (let i = 0; i < elsAtPoint.length; i++) {
+      const el = elsAtPoint[i];
+      if (el.classList && el.classList.contains('foundation-slot')) {
+        return {
+          zone: 'foundation',
+          index: Number(el.dataset.foundation),
+          el: el,
+        };
       }
-      dragSource = source;
-      selectedSource = source;
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', JSON.stringify(source));
+      if (el.classList && el.classList.contains('tableau-col')) {
+        return {
+          zone: 'tableau',
+          index: Number(el.dataset.tableau),
+          el: el,
+        };
       }
-      requestAnimationFrame(() => {
-        if (!dragSource) return;
-        getDraggedElements(cardEl, source).forEach((el) =>
-          el.classList.add('is-dragging')
-        );
-      });
+    }
+    return null;
+  }
+
+  function createDragGhost(elements, baseRect) {
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.style.width = `${baseRect.width}px`;
+
+    elements.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const clone = el.cloneNode(true);
+      clone.classList.remove('is-selected', 'is-dragging');
+      clone.style.top = `${r.top - baseRect.top}px`;
+      clone.style.zIndex = el.style.zIndex || '1';
+      ghost.appendChild(clone);
     });
 
-    cardEl.addEventListener('dragend', () => {
-      dragSource = null;
-      clearDraggingState();
-      clearDropHighlights();
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function attachDragHandlers(cardEl, source) {
+    cardEl.addEventListener('pointerdown', (e) => {
+      if (state.won) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const baseRect = cardEl.getBoundingClientRect();
+      const offsetX = startX - baseRect.left;
+      const offsetY = startY - baseRect.top;
+      let isDragging = false;
+      let ghostEl = null;
+
+      try {
+        cardEl.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore if capture is unsupported
+      }
+
+      function onPointerMove(moveEvent) {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+
+        if (!isDragging) {
+          if (Math.hypot(dx, dy) < 6) return;
+          isDragging = true;
+          dragSource = source;
+          suppressNextClick = true;
+          const draggedEls = getDraggedElements(cardEl, source);
+          ghostEl = createDragGhost(draggedEls, baseRect);
+          draggedEls.forEach((el) => el.classList.add('is-dragging'));
+        }
+
+        ghostEl.style.transform = `translate3d(${moveEvent.clientX - offsetX}px, ${moveEvent.clientY - offsetY}px, 0)`;
+
+        clearDropHighlights();
+        const target = findDropTarget(moveEvent.clientX, moveEvent.clientY);
+        if (target && Game.canMove(state, source, target)) {
+          target.el.classList.add('is-drop-target');
+        }
+      }
+
+      function cleanup(endEvent, isCancel) {
+        cardEl.removeEventListener('pointermove', onPointerMove);
+        cardEl.removeEventListener('pointerup', onPointerUp);
+        cardEl.removeEventListener('pointercancel', onPointerCancel);
+
+        if (ghostEl) {
+          ghostEl.remove();
+          ghostEl = null;
+        }
+        clearDraggingState();
+        clearDropHighlights();
+
+        if (isDragging && !isCancel && endEvent) {
+          const target = findDropTarget(endEvent.clientX, endEvent.clientY);
+          if (target && Game.canMove(state, source, target)) {
+            afterMove(Game.moveCards(state, source, target));
+          }
+        }
+
+        if (isDragging) {
+          dragSource = null;
+          setTimeout(() => {
+            suppressNextClick = false;
+          }, 0);
+        }
+      }
+
+      function onPointerUp(upEvent) {
+        cleanup(upEvent, false);
+      }
+
+      function onPointerCancel(cancelEvent) {
+        cleanup(cancelEvent, true);
+      }
+
+      cardEl.addEventListener('pointermove', onPointerMove);
+      cardEl.addEventListener('pointerup', onPointerUp);
+      cardEl.addEventListener('pointercancel', onPointerCancel);
     });
   }
 
@@ -328,7 +425,7 @@
       const isTop = idx === visible.length - 1;
       const cardEl = CardRenderer.renderCard(card, {
         selected: isTop && isSelected('waste'),
-        draggable: isTop && !state.won,
+        draggable: false,
       });
       cardEl.dataset.fan = String(idx);
 
@@ -337,6 +434,7 @@
         attachDragHandlers(cardEl, source);
         cardEl.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (suppressNextClick) return;
           handleCardSelectionOrMove(source, 'waste', 0);
         });
         cardEl.addEventListener('dblclick', (e) => {
@@ -360,11 +458,12 @@
         const source = { zone: 'foundation', index: fIdx };
         const cardEl = CardRenderer.renderCard(topCard, {
           selected: isSelected('foundation', fIdx),
-          draggable: !state.won,
+          draggable: false,
         });
         attachDragHandlers(cardEl, source);
         cardEl.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (suppressNextClick) return;
           if (
             selectedSource &&
             Game.canMove(state, selectedSource, {
@@ -409,7 +508,7 @@
         const source = { zone: 'tableau', index: tIdx, cardIndex: cIdx };
         const cardEl = CardRenderer.renderCard(card, {
           selected: card.faceUp && isSelected('tableau', tIdx, cIdx),
-          draggable: card.faceUp && !state.won,
+          draggable: false,
         });
         cardEl.style.top = `${topOffset}px`;
         cardEl.style.zIndex = String(cIdx + 1);
@@ -418,6 +517,7 @@
           attachDragHandlers(cardEl, source);
           cardEl.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (suppressNextClick) return;
             handleCardSelectionOrMove(source, 'tableau', tIdx);
           });
           cardEl.addEventListener('dblclick', (e) => {
@@ -510,36 +610,12 @@
       }
     });
 
-    // Empty foundation / tableau click & drop targets
+    // Empty foundation / tableau click targets
     els.foundationSlots.forEach((slotEl, fIdx) => {
       slotEl.addEventListener('click', () => {
         if (selectedSource) {
           afterMove(
             Game.moveCards(state, selectedSource, {
-              zone: 'foundation',
-              index: fIdx,
-            })
-          );
-        }
-      });
-      slotEl.addEventListener('dragover', (e) => {
-        if (
-          dragSource &&
-          Game.canMove(state, dragSource, { zone: 'foundation', index: fIdx })
-        ) {
-          e.preventDefault();
-          slotEl.classList.add('is-drop-target');
-        }
-      });
-      slotEl.addEventListener('dragleave', () => {
-        slotEl.classList.remove('is-drop-target');
-      });
-      slotEl.addEventListener('drop', (e) => {
-        e.preventDefault();
-        clearDropHighlights();
-        if (dragSource) {
-          afterMove(
-            Game.moveCards(state, dragSource, {
               zone: 'foundation',
               index: fIdx,
             })
@@ -556,27 +632,6 @@
               zone: 'tableau',
               index: tIdx,
             })
-          );
-        }
-      });
-      colEl.addEventListener('dragover', (e) => {
-        if (
-          dragSource &&
-          Game.canMove(state, dragSource, { zone: 'tableau', index: tIdx })
-        ) {
-          e.preventDefault();
-          colEl.classList.add('is-drop-target');
-        }
-      });
-      colEl.addEventListener('dragleave', () => {
-        colEl.classList.remove('is-drop-target');
-      });
-      colEl.addEventListener('drop', (e) => {
-        e.preventDefault();
-        clearDropHighlights();
-        if (dragSource) {
-          afterMove(
-            Game.moveCards(state, dragSource, { zone: 'tableau', index: tIdx })
           );
         }
       });
@@ -668,5 +723,17 @@
   initDailyState();
   bindEvents();
   render();
+
+  if (
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'https:' ||
+      window.location.protocol === 'http:')
+  ) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration errors in restricted environments
+      });
+    });
+  }
 })();
 

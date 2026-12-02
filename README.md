@@ -7,6 +7,7 @@ A dependency-free, Wordle-inspired **Klondike (Draw 3)** Solitaire game that run
 - **Klondike (Draw 3):** Unlimited stock recycles, alternating-color descending tableau, Kings-only empty columns, and Ace-to-King suit foundations.
 - **Controls:** Drag-and-drop, click-to-select + click-to-move, double-click auto-move, Undo, Restart Daily Deal, and Auto-Complete once all tableau cards are face-up.
 - **Wordle-Style Stats & Sharing:** Tracks games played, win %, current/max streaks in `localStorage`, and generates a copyable emoji progress summary.
+- **Mobile & PWA Support:** Unified touch/mouse Pointer Events drag-and-drop, responsive landscape layout, and installable as a full-screen home-screen app (`manifest.webmanifest` + `sw.js`).
 - **Abstracted Card Art & Themes:** Light/dark mode plus swappable card themes (`minimal` and `classic`).
 
 ## Project Structure
@@ -18,11 +19,16 @@ A dependency-free, Wordle-inspired **Klondike (Draw 3)** Solitaire game that run
 - `game.test.js` — Dependency-free Node.js unit tests for the game engine.
 
 ## Running Locally
-Open `index.html` directly in any modern browser, or serve the directory with a static HTTP server:
+Open `index.html` directly in any modern browser, or serve the directory with a static HTTP server (required for PWA "Add to Home Screen" and Service Worker caching):
 
 ```bash
 python3 -m http.server 8080
 ```
+
+## Installing on Mobile (Home Screen App)
+1. Open the deployed GitHub Pages URL (or local HTTP/HTTPS server) in Safari (iOS) or Chrome (Android).
+2. Tap **Share → Add to Home Screen** (iOS) or **⋮ → Install app / Add to Home screen** (Android).
+3. Launch from the home-screen icon for a browser-free full-screen experience in portrait or landscape.
 
 ## Running Tests
 Requires Node.js:

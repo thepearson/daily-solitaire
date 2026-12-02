@@ -80,7 +80,10 @@ body {
 .app-shell {
   max-width: var(--board-max-w);
   margin: 0 auto;
-  padding: 0 12px 48px;
+  padding: env(safe-area-inset-top, 0px)
+    max(12px, env(safe-area-inset-right, 0px))
+    max(32px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
 }
 
 /* Header */
@@ -364,6 +367,10 @@ body {
   transition: box-shadow 0.12s ease, transform 0.12s ease;
 }
 
+.card.is-face-up {
+  touch-action: none;
+}
+
 .card.is-face-up.is-red {
   color: var(--card-red);
 }
@@ -604,6 +611,23 @@ body {
   background: var(--accent-hover);
 }
 
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 1000;
+  will-change: transform;
+}
+
+.drag-ghost .card {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
 @media (max-width: 540px) {
   .card-center-pip,
   .card-court-emblem {
@@ -612,6 +636,58 @@ body {
   .card-ace-pip {
     font-size: 1.25rem;
   }
+  .card-corner--bottom {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --board-max-w: min(92vw, 620px);
+    --col-gap: 8px;
+  }
+
+  .app-shell {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .top-bar {
+    padding: 6px 0;
+  }
+
+  .brand-title {
+    font-size: 1.1rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.7rem;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 0.88rem;
+  }
+
+  .hud-bar {
+    padding: 6px 0 8px;
+  }
+
+  .metric-value {
+    font-size: 0.92rem;
+  }
+
+  .pill-btn {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+
+  .board-top {
+    margin-bottom: 10px;
+  }
+
+  .card-center-pip,
+  .card-court-emblem,
   .card-corner--bottom {
     display: none;
   }

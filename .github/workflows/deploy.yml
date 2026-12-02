@@ -33,7 +33,7 @@ jobs:
       - name: Stage static site files
         run: |
           mkdir -p _site
-          cp index.html style.css game.js cardRenderer.js app.js _site/
+          cp index.html style.css game.js cardRenderer.js app.js manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
