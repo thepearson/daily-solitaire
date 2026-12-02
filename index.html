@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solitaire — Daily Draw 3</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="game.js" defer></script>
+    <script src="cardRenderer.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body data-theme="light" data-card-theme="minimal">
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="top-bar-group">
+          <button
+            id="btn-help"
+            class="icon-btn"
+            type="button"
+            aria-label="How to play"
+            title="How to play"
+          >
+            ?
+          </button>
+          <button
+            id="btn-card-theme"
+            class="icon-btn icon-btn--text"
+            type="button"
+            aria-label="Toggle card art style"
+            title="Switch card art style"
+          >
+            Art
+          </button>
+        </div>
+
+        <div class="brand">
+          <h1 class="brand-title">SOLITAIRE</h1>
+          <p id="puzzle-subtitle" class="brand-subtitle">
+            Daily #1 • Draw 3
+          </p>
+        </div>
+
+        <div class="top-bar-group">
+          <button
+            id="btn-stats"
+            class="icon-btn"
+            type="button"
+            aria-label="Statistics"
+            title="Statistics &amp; Share"
+          >
+            📊
+          </button>
+          <button
+            id="btn-theme"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode"
+          >
+            ◐
+          </button>
+        </div>
+      </header>
+
+      <section class="hud-bar" aria-label="Game status and controls">
+        <div class="hud-metrics">
+          <div class="metric">
+            <span class="metric-label">Moves</span>
+            <span id="stat-moves" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Score</span>
+            <span id="stat-score" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Time</span>
+            <span id="stat-time" class="metric-value">00:00</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-autocomplete" class="pill-btn pill-btn--accent hidden" type="button">
+            Auto-Complete
+          </button>
+          <button id="btn-undo" class="pill-btn" type="button" disabled>
+            Undo
+          </button>
+          <button id="btn-reset" class="pill-btn" type="button">
+            Restart
+          </button>
+        </div>
+      </section>
+
+      <main class="board" id="board">
+        <div class="board-top">
+          <div id="stock-slot" class="slot stock-slot" aria-label="Stock pile" tabindex="0"></div>
+          <div id="waste-slot" class="slot waste-slot" aria-label="Waste pile"></div>
+          <div class="board-spacer" aria-hidden="true"></div>
+          <div class="slot foundation-slot" data-foundation="0" aria-label="Foundation 1"></div>
+          <div class="slot foundation-slot" data-foundation="1" aria-label="Foundation 2"></div>
+          <div class="slot foundation-slot" data-foundation="2" aria-label="Foundation 3"></div>
+          <div class="slot foundation-slot" data-foundation="3" aria-label="Foundation 4"></div>
+        </div>
+
+        <div class="board-tableau" id="tableau">
+          <div class="tableau-col" data-tableau="0" aria-label="Tableau column 1"></div>
+          <div class="tableau-col" data-tableau="1" aria-label="Tableau column 2"></div>
+          <div class="tableau-col" data-tableau="2" aria-label="Tableau column 3"></div>
+          <div class="tableau-col" data-tableau="3" aria-label="Tableau column 4"></div>
+          <div class="tableau-col" data-tableau="4" aria-label="Tableau column 5"></div>
+          <div class="tableau-col" data-tableau="5" aria-label="Tableau column 6"></div>
+          <div class="tableau-col" data-tableau="6" aria-label="Tableau column 7"></div>
+        </div>
+      </main>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Help Modal -->
+    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="help-title">How To Play</h2>
+          <button class="modal-close" type="button" data-close="modal-help" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Solve today’s shared <strong>Klondike (Draw 3)</strong> deal. Everyone gets the exact same shuffle each day.</p>
+          <ul class="help-list">
+            <li><strong>Foundations (top right):</strong> Build up by suit from <strong>Ace → King</strong>.</li>
+            <li><strong>Tableau (columns):</strong> Build down in <strong>alternating colors</strong> (e.g., Red 6 on Black 7). Empty columns accept <strong>Kings</strong> only.</li>
+            <li><strong>Stock (top left):</strong> Click to draw <strong>3 cards</strong> to the waste pile. Unlimited recycles.</li>
+            <li><strong>Controls:</strong> Drag &amp; drop, click to select then click destination, or <strong>double-click</strong> a card to auto-move it.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats & Share Modal -->
+    <div id="modal-stats" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="stats-title">Statistics</h2>
+          <button class="modal-close" type="button" data-close="modal-stats" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div id="stats-played" class="stat-num">0</div>
+              <div class="stat-lbl">Played</div>
+            </div>
+            <div class="stat-box">
+              <div id="stats-winpct" class="stat-num">0%</div>
+              <div class="stat-lbl">Win %</div>
+            </div>
+            <div class="stat-box">
+              <div id="stats-streak" class="stat-num">0</div>
+              <div class="stat-lbl">Current Streak</div>
+            </div>
+            <div class="stat-box">
+              <div id="stats-maxstreak" class="stat-num">0</div>
+              <div class="stat-lbl">Max Streak</div>
+            </div>
+          </div>
+
+          <div class="share-preview-wrap">
+            <pre id="share-preview" class="share-preview"></pre>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-share" class="share-btn" type="button">
+              Share Result
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
+
