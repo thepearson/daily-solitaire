@@ -487,8 +487,22 @@
   }
 
   function renderTableau() {
-    const faceDownStep = window.innerWidth < 540 ? 14 : 18;
-    const faceUpStep = window.innerWidth < 540 ? 22 : 28;
+    const isCompactLandscape = window.matchMedia(
+      '(orientation: landscape) and (max-height: 560px)'
+    ).matches;
+    const baseDownStep = isCompactLandscape
+      ? 10
+      : window.innerWidth < 540
+      ? 14
+      : 18;
+    const baseUpStep = isCompactLandscape
+      ? 18
+      : window.innerWidth < 540
+      ? 22
+      : 28;
+    const tableauEl = document.getElementById('tableau');
+    const availableHeight =
+      isCompactLandscape && tableauEl ? tableauEl.clientHeight : 0;
 
     els.tableauCols.forEach((colEl, tIdx) => {
       colEl.innerHTML = '';
@@ -501,6 +515,23 @@
         colEl.appendChild(emptyEl);
         colEl.style.height = '';
         return;
+      }
+
+      const cardHeightEstimate = colEl.clientWidth * 1.4 || 110;
+      let faceDownStep = baseDownStep;
+      let faceUpStep = baseUpStep;
+
+      if (isCompactLandscape && availableHeight > cardHeightEstimate && pile.length > 1) {
+        let naturalStepSum = 0;
+        for (let i = 0; i < pile.length - 1; i++) {
+          naturalStepSum += pile[i].faceUp ? baseUpStep : baseDownStep;
+        }
+        const maxStepSum = availableHeight - cardHeightEstimate;
+        if (naturalStepSum > maxStepSum && naturalStepSum > 0) {
+          const scale = maxStepSum / naturalStepSum;
+          faceDownStep = baseDownStep * scale;
+          faceUpStep = baseUpStep * scale;
+        }
       }
 
       let topOffset = 0;
@@ -530,12 +561,16 @@
         topOffset += card.faceUp ? faceUpStep : faceDownStep;
       });
 
-      // Reserve height so absolute cards don't overlap below-board space
-      const cardHeightEstimate = colEl.clientWidth * 1.4 || 110;
-      colEl.style.height = `${
-        topOffset - (pile[pile.length - 1].faceUp ? faceUpStep : faceDownStep) +
-        cardHeightEstimate
-      }px`;
+      if (isCompactLandscape) {
+        colEl.style.height = '';
+      } else {
+        // Reserve height so absolute cards don't overlap below-board space
+        colEl.style.height = `${
+          topOffset -
+          (pile[pile.length - 1].faceUp ? faceUpStep : faceDownStep) +
+          cardHeightEstimate
+        }px`;
+      }
     });
   }
 

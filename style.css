@@ -643,47 +643,90 @@ body {
 
 @media (orientation: landscape) and (max-height: 560px) {
   :root {
-    --board-max-w: min(92vw, 620px);
+    --board-max-w: min(96vw, 135dvh);
     --col-gap: 8px;
   }
 
+  html,
+  body {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
   .app-shell {
-    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
   }
 
   .top-bar {
-    padding: 6px 0;
+    flex: 0 0 auto;
+    padding: 4px 0;
   }
 
   .brand-title {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 
   .brand-subtitle {
-    font-size: 0.7rem;
+    font-size: 0.66rem;
+    margin-top: 0;
   }
 
   .icon-btn {
-    width: 30px;
-    height: 30px;
-    font-size: 0.88rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
   }
 
   .hud-bar {
-    padding: 6px 0 8px;
+    flex: 0 0 auto;
+    padding: 4px 0 6px;
+    gap: 8px;
+  }
+
+  .hud-metrics {
+    gap: 12px;
+  }
+
+  .metric {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
   }
 
   .metric-value {
-    font-size: 0.92rem;
+    font-size: 0.88rem;
   }
 
   .pill-btn {
-    padding: 5px 10px;
-    font-size: 0.75rem;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
+  .board {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .board-top {
-    margin-bottom: 10px;
+    flex: 0 0 auto;
+    margin-bottom: 8px;
+  }
+
+  .board-tableau {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .tableau-col {
+    min-height: 0;
+    height: 100%;
   }
 
   .card-center-pip,
