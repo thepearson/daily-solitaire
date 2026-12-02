@@ -392,6 +392,8 @@
       `${status} • ${state.moves} moves • ${timeStr} • ${totalFoundations}/52`,
       '',
       ...rows,
+      '',
+      'https://solitaire.forthe.geek.nz/',
     ].join('\n');
   }
 

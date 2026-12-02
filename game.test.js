@@ -153,5 +153,6 @@ test('auto-complete detects and finishes won state', () => {
   assert.ok(share.includes('Solitaire #1'));
   assert.ok(share.includes('✅ Solved'));
   assert.ok(share.includes('01:35'));
+  assert.ok(share.includes('https://solitaire.forthe.geek.nz/'));
 });
 
